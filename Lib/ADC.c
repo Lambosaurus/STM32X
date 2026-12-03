@@ -80,12 +80,21 @@
 #define ADC_SMPR_DEFAULT			ADC_SAMPLETIME_79CYCLES_5 // Gives ~ 20us sample time
 #define _ADC_SELECT(adc, channel) 	(adc->CHSELR = channel & ADC_CHANNEL_ID_BITFIELD_MASK)
 
+#if defined(STM32G4)
+// refer to HAL on this implementation
+#define _ADC_CLOCK_PRESCALER(adcx, prescalar)         		\
+  do{                                                       \
+		adcx->CCR &= ~(ADC_CCR_CKMODE);                 \
+		MODIFY_REG(ADC_COMMON->CCR, ADC_CCR_PRESC, prescalar);\
+  } while(0)
+#else
 // refer to HAL on this implementation
 #define _ADC_CLOCK_PRESCALER(adcx, prescalar)         		\
   do{                                                       \
 		adcx->CFGR2 &= ~(ADC_CFGR2_CKMODE);                 \
 		MODIFY_REG(ADC_COMMON->CCR, ADC_CCR_PRESC, prescalar);\
   } while(0)
+#endif
 
 #define TS_CAL1_AIN					(*((uint16_t*)0x1FFF75A8))
 #define TS_CAL2_AIN					(*((uint16_t*)0x1FFF75CA))
@@ -99,8 +108,13 @@
 #define ADC_Channel_Vref			ADC_Channel_13
 #define ADC_Channel_Temp			ADC_Channel_12
 
+#if defined(STM32G4)
+#define __HAL_RCC_ADC1_CLK_ENABLE	__HAL_RCC_ADC12_CLK_ENABLE
+#define __HAL_RCC_ADC1_CLK_DISABLE	__HAL_RCC_ADC12_CLK_DISABLE
+#else
 #define __HAL_RCC_ADC1_CLK_ENABLE	__HAL_RCC_ADC_CLK_ENABLE
 #define __HAL_RCC_ADC1_CLK_DISABLE	__HAL_RCC_ADC_CLK_DISABLE
+#endif
 #define ADC_FLAG_ALL				(ADC_FLAG_OVR | ADC_FLAG_EOS | ADC_FLAG_RDY | ADC_FLAG_EOC | ADC_FLAG_EOSMP)
 #define ADC_SMPR_SMPR				ADC_SMPR_SMP1_Msk
 #define ADC_SMPR_SMP_Pos			ADC_SMPR_SMP1_Pos
@@ -113,6 +127,29 @@
 #define ADC1						ADC
 #else
 #define ADC_COMMON					ADC
+#endif
+
+#if defined(STM32G4)
+
+//Only supporting ADC1 currently
+#define ADC							ADC1
+
+#define CCR							CR
+#define CFGR1						CFGR
+#define	ADC_CFGR1_DMAEN				ADC_CFGR_DMAEN				
+#define	ADC_CFGR1_DMACFG			ADC_CFGR_DMACFG
+#define ADC_CFGR1_CONT				ADC_CFGR_CONT
+#define ADC_CFGR1_CONTINUOUS		ADC_CFGR_CONTINUOUS
+#define ADC_CFGR1_DMACONTREQ		ADC_CFGR_DMACONTREQ
+#define ADC_CFGR1_AUTOWAIT			ADC_CFGR_AUTOWAIT
+
+#define ADC_CFGR2_TOVS				ADC_CFGR2_TROVS
+#define ADC_CFGR2_OVSE				ADC_CFGR2_ROVSE
+
+#define CHSELR						SQR1
+#define SMPR						SMPR1
+#define ADC_CCR_TSEN				ADC_CCR_VSENSESEL
+
 #endif
 
 #endif
@@ -176,16 +213,22 @@ void ADC_Init(void)
 #endif
 
 	ADCx->CFGR1 = ADC_DATAALIGN_RIGHT
-		| ADC_SCANDIR( ADC_SCAN_DIRECTION_FORWARD )
 		| ADC_CFGR1_CONTINUOUS(DISABLE)
 		| ADC_CFGR1_DMACONTREQ(DISABLE)
 		| ADC_CFGR1_AUTOWAIT(DISABLE)
+#ifndef STM32G4 // Jank
+		| ADC_SCANDIR(ADC_SCAN_DIRECTION_FORWARD)
 		| ADC_CFGR1_AUTOOFF(DISABLE)
+#endif
 		| ADC_OVR_DATA_PRESERVED
 		| ADC_RESOLUTION_12B;
 
 	ADCx->CFGR2 = 0;
 	// Configure the default sampling rate
+
+	//STM32G4 Doesn't have a global sample time selection.
+	//Seems to be defined per channel.
+	//Kinda loathed to do some jank writing all the registers...
 	MODIFY_REG(ADCx->SMPR, ADC_SMPR_SMPR, ADC_SMPR_DEFAULT);
 
 	ADC_Calibrate();
@@ -268,7 +311,7 @@ void ADC_Deinit(void)
 	ADCx->CFGR1 = 0;
 	ADCx->CFGR2 = 0;
 	ADCx->SMPR = 0;
-#if !(defined(STM32G0) || defined(STM32WL))
+#if !(defined(STM32G0) || defined(STM32G4) || defined(STM32WL))
 	ADCx->TR = 0;
 #endif
 
@@ -416,18 +459,18 @@ static uint32_t ADC_SelectSampleTime(uint32_t desired, uint32_t * frequency)
 	};
 #endif
 
-	uint32_t actual;
-	uint32_t i;
-	for (i = 0; i < LENGTH(sample_times); i++)
-	{
-		actual = ADC_CLOCK_FREQ / (uint32_t)sample_times[i];
-		if (actual <= desired)
-		{
-			break;
-		}
-	}
-	*frequency = actual;
-	return i << ADC_SMPR_SMP_Pos;
+	//uint32_t actual;
+	//uint32_t i;
+	//for (i = 0; i < LENGTH(sample_times); i++)
+	//{
+	//	actual = ADC_CLOCK_FREQ / (uint32_t)sample_times[i];
+	//	if (actual <= desired)
+	//	{
+	//		break;
+	//	}
+	//}
+	//*frequency = actual;
+	//return i << ADC_SMPR_SMP_Pos;
 }
 
 /*
