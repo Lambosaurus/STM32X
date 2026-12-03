@@ -13,6 +13,8 @@
 #ifndef CLK_PLL_MUL
 #if defined(STM32G0) || defined(STM32WL)
 #define CLK_PLL_MUL				8
+#elif defined(STM32G4)
+#define CLK_PLL_MUL				15
 #else
 #define CLK_PLL_MUL				4
 #endif
@@ -23,7 +25,7 @@
 #endif
 
 
-#if defined(STM32G0) || defined(STM32WL)
+#if defined(STM32G0) || defined(STM32G4) || defined(STM32WL)
 #define RCC_PLL_MULX_IS_VALID(x)	(x >= 8 && x <= 86)
 #define RCC_PLL_MULX(x)				(x)
 #endif

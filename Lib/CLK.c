@@ -35,7 +35,12 @@
 
 #define FLASH_LATENCY						FLASH_LATENCY_1
 
-#elif defined(STM32G0) || defined(STM32WL)
+#elif defined(STM32G0) || defined(STM32G4) || defined(STM32WL)
+
+#if defined(STM32G4)
+#define RCC_PLLQ_SUPPORT
+#endif
+
 #define CLK_HSI_FREQ						16000000
 
 #ifdef RCC_PLLQ_SUPPORT
@@ -95,7 +100,7 @@
 // Is PLL required?
 #if ((CLK_SYSCLK_FREQ != CLK_PLL_SRC_FREQ) && !(defined(RCC_SYSCLKSOURCE_MSI) && (CLK_SYSCLK_SRC == RCC_SYSCLKSOURCE_MSI)))
 
-#if (defined(STM32G0) || defined(STM32WL)) && (CLK_PLL_SRC_FREQ > 16000000)
+#if (defined(STM32G0) || defined(STM32G4) || defined(STM32WL)) && (CLK_PLL_SRC_FREQ > 16000000)
 #error "Changes required change RCC_PLLM to keep the PLL input in a 4-16MHz range"
 #endif
 
@@ -171,7 +176,7 @@ void CLK_InitSYSCLK(void)
 	while(__HAL_RCC_GET_FLAG(RCC_FLAG_PLLRDY) != 0U);
 	__CLK_PLL_CONFIG(CLK_PLL_SRC, CLK_PLL_MUL_CFG, CLK_PLL_DIV_CFG);
 	__HAL_RCC_PLL_ENABLE();
-#if defined(STM32G0) || defined(STM32WL)
+#if defined(STM32G0) || defined(STM32G4) || defined(STM32WL)
 	__HAL_RCC_PLLCLKOUT_ENABLE(RCC_PLL_SYSCLK);
 #endif
 	while(__HAL_RCC_GET_FLAG(RCC_FLAG_PLLRDY) == 0U);

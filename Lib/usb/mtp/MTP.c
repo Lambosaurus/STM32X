@@ -148,7 +148,8 @@ MTP_State_t MTP_HandleOperation(MTP_t * mtp, MTP_Operation_t * op, MTP_Container
 		break;
 	}
 
-	__BKPT();
+	//Sends to hardfault handler with no debugger
+	//__BKPT();
 	return MTP_SendResponse(container, MTP_RESP_OPERATION_NOT_SUPPORTED);
 }
 

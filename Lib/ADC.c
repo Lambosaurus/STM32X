@@ -71,7 +71,9 @@
 #define ADC_COMMON 					ADC1_COMMON
 #endif
 
-#elif defined(STM32G0) || defined(STM32WL)
+#elif defined(STM32G0) || defined(STM32G4) || defined(STM32WL)
+
+// Possibly needs higher prescalar on the G4 depending on clock speed
 
 #define ADC_CLOCK_PRESCALAR			ADC_CLOCK_ASYNC_DIV4
 #define ADC_CLOCK_FREQ				(16000000 / 4) // 16MHz HSI div 4.
@@ -199,7 +201,7 @@ uint32_t ADC_SetFreq(uint32_t target)
 	return actual;
 }
 
-#if defined(STM32L0) || defined(STM32WL) || defined(STM32G0)
+#if defined(STM32L0) || defined(STM32WL) || defined(STM32G0) || defined(STM32G4)
 void ADC_SetOversampling(uint32_t ratio)
 {
 	if (ratio > 1)

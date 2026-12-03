@@ -8,6 +8,7 @@
  * STM32L0: Y
  * STM32F0: Y
  * STM32G0: Y
+ * STM32G4: N
  * STM32WL: N
  */
 
@@ -21,7 +22,7 @@
 #define FLASH_WORD_SIZE		2
 #elif defined(STM32F0)
 #define FLASH_WORD_SIZE		4
-#elif defined(STM32G0) || defined(STM32WL)
+#elif defined(STM32G0) || defined(STM32G4) || defined(STM32WL)
 #define FLASH_WORD_SIZE		8
 #endif
 

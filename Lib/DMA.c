@@ -8,7 +8,7 @@
 
 #define DMAx	DMA1
 
-#if defined(STM32G0) || defined(STM32WL)
+#if defined(STM32G0) || defined(STM32G4) || defined(STM32WL)
 #define DMAMUX_ENABLE
 #endif
 

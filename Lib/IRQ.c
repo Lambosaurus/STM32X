@@ -46,6 +46,8 @@ void IRQ_Disable(IRQ_No_t irq)
 #include "irq/IRQF0.inl.h"
 #elif defined(STM32G0)
 #include "irq/IRQG0.inl.h"
+#elif defined(STM32G4)
+#include "irq/IRQG4.inl.h"
 #else
 #error "IRQ support not added for this series"
 #endif

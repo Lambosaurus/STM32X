@@ -20,7 +20,7 @@
 #define RTC_CLEAR_ALRAF						RTC_FLAG_ALRAF
 #define RTC_CLEAR_ALRBF						RTC_FLAG_ALRBF
 
-#elif defined(STM32G0)
+#elif defined(STM32G0) || defined(STM32G4)
 
 #define ISR									ICSR
 #define RTC_ISR_INIT						RTC_ICSR_INIT
@@ -97,7 +97,7 @@ static struct {
 
 void RTC_Init(void)
 {
-#if defined(STM32G0) || defined(STM32WL)
+#if defined(STM32G0) || defined(STM32WL) || defined(STM32G4)
 	__HAL_RCC_RTCAPB_CLK_ENABLE();
 #endif
 
@@ -131,7 +131,7 @@ void RTC_Init(void)
 #ifdef RTC_USE_IRQS
   __HAL_RTC_ALARM_EXTI_ENABLE_IT();
 	__HAL_RTC_WAKEUPTIMER_EXTI_ENABLE_IT();
-#if !(defined(STM32WL) || defined(STM32G0))
+#if !(defined(STM32WL) || defined(STM32G0) || defined(STM32G4))
 	__HAL_RTC_WAKEUPTIMER_EXTI_ENABLE_RISING_EDGE();
 	__HAL_RTC_ALARM_EXTI_ENABLE_RISING_EDGE();
 #endif
@@ -374,7 +374,7 @@ static void RTC_EnterInit(void)
 {
 	if (!_RTC_GET_FLAG(RTC_FLAG_INITF))
 	{
-#if defined(STM32G0)
+#if defined(STM32G0) || defined(STM32G4)
 		RTC->ISR |= RTC_ISR_INIT;
 #else
 		RTC->ISR = RTC_INIT_MASK;
@@ -449,7 +449,7 @@ void RTC_IRQHandler(void)
 	}
 }
 
-#elif defined(STM32G0) || defined(STM32WL)
+#elif defined(STM32G0) || defined(STM32G4) || defined(STM32WL)
 
 void RTC_IRQHandler(void)
 {

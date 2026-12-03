@@ -14,7 +14,7 @@
 #define USART_CR1_M0 USART_CR1_M
 #endif
 
-#if defined(STM32G0) || defined(STM32WL)
+#if defined(STM32G0) || defined(STM32G4) || defined(STM32WL)
 #define USART_CR1_RXNEIE				USART_CR1_RXNEIE_RXFNEIE
 #define USART_CR1_TXEIE					USART_CR1_TXEIE_TXFNFIE
 #define USART_ISR_RXNE					USART_ISR_RXNE_RXFNE
@@ -131,7 +131,7 @@ void UART_Init(UART_t * uart, uint32_t baud, UART_Mode_t mode)
 #ifdef UARTLP_PINS
 	if (UART_INSTANCE_LOWPOWER(uart))
 	{
-#if defined(STM32G0) || defined(STM32WL)
+#if defined(STM32G0) || defined(STM32G4) || defined(STM32WL)
 		uart->Instance->BRR = UART_DIV_LPUART(pclk, baud, UART_PRESCALER_DIV1);
 #else
 		uart->Instance->BRR = UART_DIV_LPUART(pclk, baud);
@@ -142,6 +142,8 @@ void UART_Init(UART_t * uart, uint32_t baud, UART_Mode_t mode)
 	{
 #if defined(STM32G0) || defined(STM32WL)
 		uart->Instance->BRR = UART_DIV_SAMPLING16(pclk, baud, UART_PRESCALER_DIV1);
+#elif defined(STM32G4)
+		uart->Instance->BRR = UART_DIV_SAMPLING16(pclk, baud, UART_PRESCALER_DIV4);
 #else
 		uart->Instance->BRR = UART_DIV_SAMPLING16(pclk, baud);
 #endif
