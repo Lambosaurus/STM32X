@@ -77,10 +77,12 @@
 
 #define ADC_CLOCK_PRESCALAR			ADC_CLOCK_ASYNC_DIV4
 #define ADC_CLOCK_FREQ				(16000000 / 4) // 16MHz HSI div 4.
-#define ADC_SMPR_DEFAULT			ADC_SAMPLETIME_79CYCLES_5 // Gives ~ 20us sample time
+
 #define _ADC_SELECT(adc, channel) 	(adc->CHSELR = channel & ADC_CHANNEL_ID_BITFIELD_MASK)
 
 #if defined(STM32G4)
+#define ADC_SMPR_DEFAULT			ADC_SAMPLETIME_92CYCLES_5 // Gives ~ xxus sample time
+
 // refer to HAL on this implementation
 #define _ADC_CLOCK_PRESCALER(adcx, prescalar)         		\
   do{                                                       \
@@ -88,6 +90,8 @@
 		MODIFY_REG(ADC_COMMON->CCR, ADC_CCR_PRESC, prescalar);\
   } while(0)
 #else
+#define ADC_SMPR_DEFAULT			ADC_SAMPLETIME_79CYCLES_5 // Gives ~ 20us sample time
+
 // refer to HAL on this implementation
 #define _ADC_CLOCK_PRESCALER(adcx, prescalar)         		\
   do{                                                       \
@@ -111,15 +115,16 @@
 #if defined(STM32G4)
 #define __HAL_RCC_ADC1_CLK_ENABLE	__HAL_RCC_ADC12_CLK_ENABLE
 #define __HAL_RCC_ADC1_CLK_DISABLE	__HAL_RCC_ADC12_CLK_DISABLE
+#define ADC_SMPR_SMP_Pos			0 // Jank to disable shift register in ADC_SelectSampleTime.
+#define ADC_SMPR_SMPR				ADC_SMPR1_SMP0_Msk
 #else
 #define __HAL_RCC_ADC1_CLK_ENABLE	__HAL_RCC_ADC_CLK_ENABLE
 #define __HAL_RCC_ADC1_CLK_DISABLE	__HAL_RCC_ADC_CLK_DISABLE
+#define ADC_SMPR_SMP_Pos			ADC_SMPR_SMP1_Pos
+#define ADC_SMPR_SMPR				ADC_SMPR_SMP1_Msk
 #endif
 #define ADC_FLAG_ALL				(ADC_FLAG_OVR | ADC_FLAG_EOS | ADC_FLAG_RDY | ADC_FLAG_EOC | ADC_FLAG_EOSMP)
-#define ADC_SMPR_SMPR				ADC_SMPR_SMP1_Msk
-#define ADC_SMPR_SMP_Pos			ADC_SMPR_SMP1_Pos
 #define ADC_SCANDIR(x)				ADC_SCAN_SEQ_MODE(x)
-
 #define __HAL_ADC_ENABLE(adc)		((adc)->Instance->CR |= ADC_CR_ADEN)
 #define __HAL_ADC_DISABLE(adc)		((adc)->Instance->CR |= ADC_CR_ADDIS)
 
@@ -154,7 +159,6 @@
 
 #endif
 
-
 // There is a conversion time of 12.5 cycles. The .5 is wrapped into the constant.
 #define ADC_CLKS(sample_clks)		(sample_clks + 13)
 #define ADCx						ADC1
@@ -171,6 +175,9 @@ static void ADC_Calibrate(void);
 static void ADC_WaitForFlag(uint32_t flag);
 static uint32_t ADC_SelectSampleTime(uint32_t desired, uint32_t * frequency);
 static void ADC_StopConversion(void);
+#if defined(STM32G4)
+static void ADC_WriteGlobalSampleRateG4(uint32_t smpr);
+#endif
 
 /*
  * PRIVATE VARIABLES
@@ -216,7 +223,7 @@ void ADC_Init(void)
 		| ADC_CFGR1_CONTINUOUS(DISABLE)
 		| ADC_CFGR1_DMACONTREQ(DISABLE)
 		| ADC_CFGR1_AUTOWAIT(DISABLE)
-#ifndef STM32G4 // Jank
+#ifndef STM32G4
 		| ADC_SCANDIR(ADC_SCAN_DIRECTION_FORWARD)
 		| ADC_CFGR1_AUTOOFF(DISABLE)
 #endif
@@ -225,11 +232,11 @@ void ADC_Init(void)
 
 	ADCx->CFGR2 = 0;
 	// Configure the default sampling rate
-
-	//STM32G4 Doesn't have a global sample time selection.
-	//Seems to be defined per channel.
-	//Kinda loathed to do some jank writing all the registers...
+#if defined(STM32G4)
+	ADC_WriteGlobalSampleRateG4(ADC_SMPR_DEFAULT);
+#else
 	MODIFY_REG(ADCx->SMPR, ADC_SMPR_SMPR, ADC_SMPR_DEFAULT);
+#endif
 
 	ADC_Calibrate();
 	__HAL_ADC_ENABLE(&gADC);
@@ -240,7 +247,11 @@ uint32_t ADC_SetFreq(uint32_t target)
 {
 	uint32_t actual;
 	uint32_t smpr = ADC_SelectSampleTime(target, &actual);
+#if defined(STM32G4)
+	ADC_WriteGlobalSampleRateG4(smpr);
+#else
 	MODIFY_REG(ADC1->SMPR, ADC_SMPR_SMPR, smpr);
+#endif
 	return actual;
 }
 
@@ -447,7 +458,7 @@ static uint32_t ADC_SelectSampleTime(uint32_t desired, uint32_t * frequency)
 	};
 #elif defined(STM32F0)
 	const uint16_t sample_times[] = {
-		// STM32LF0 has 12.5 cycle conversion time.
+		// STM32F0 has 12.5 cycle conversion time.
 		ADC_CLKS(1), 	// ADC_SAMPLETIME_1CYCLE_5
 		ADC_CLKS(7), 	// ADC_SAMPLETIME_7CYCLES_5
 		ADC_CLKS(13), 	// ADC_SAMPLETIME_13CYCLES_5
@@ -457,21 +468,48 @@ static uint32_t ADC_SelectSampleTime(uint32_t desired, uint32_t * frequency)
 		ADC_CLKS(71), 	// ADC_SAMPLETIME_71CYCLES_5
 		ADC_CLKS(239), 	// ADC_SAMPLETIME_239CYCLES_5
 	};
+#elif defined(STM32G4)
+	const uint16_t sample_times[] = {
+		// STM32G4 has 12.5 cycle conversion time.
+		ADC_CLKS(1), 	// ADC_SAMPLETIME_2CYCLES_5
+		ADC_CLKS(6), 	// ADC_SAMPLETIME_6CYCLES_5
+		ADC_CLKS(12), 	// ADC_SAMPLETIME_12CYCLES_5
+		ADC_CLKS(24), 	// ADC_SAMPLETIME_24CYCLES_5
+		ADC_CLKS(47), 	// ADC_SAMPLETIME_47CYCLES_5
+		ADC_CLKS(92), 	// ADC_SAMPLETIME_92CYCLES_5
+		ADC_CLKS(247), 	// ADC_SAMPLETIME_247CYCLES_5
+		ADC_CLKS(640), 	// ADC_SAMPLETIME_640CYCLES_5
+	};
 #endif
 
-	//uint32_t actual;
-	//uint32_t i;
-	//for (i = 0; i < LENGTH(sample_times); i++)
-	//{
-	//	actual = ADC_CLOCK_FREQ / (uint32_t)sample_times[i];
-	//	if (actual <= desired)
-	//	{
-	//		break;
-	//	}
-	//}
-	//*frequency = actual;
-	//return i << ADC_SMPR_SMP_Pos;
+	uint32_t actual;
+	uint32_t i;
+	for (i = 0; i < LENGTH(sample_times); i++)
+	{
+		actual = ADC_CLOCK_FREQ / (uint32_t)sample_times[i];
+		if (actual <= desired)
+		{
+			break;
+		}
+	}
+	*frequency = actual;
+	return i << ADC_SMPR_SMP_Pos;
 }
+
+#if defined(STM32G4)
+static void ADC_WriteGlobalSampleRateG4(uint32_t smpr)
+{
+	uint32_t smpr_msk = ~ADC_SMPR1_SMPPLUS_Msk;
+	smpr = smpr | (smpr << 3);
+	smpr = smpr | (smpr << 6);
+	smpr = smpr | (smpr << 12);
+	smpr = smpr | (ADC_SMPR_DEFAULT << ADC_SMPR1_SMP8_Pos);
+
+	MODIFY_REG(ADCx->SMPR2, smpr_msk & ADC_SMPR1_SMP9_Msk, smpr); // Clear bits not used in 2nd register
+	smpr = smpr | (ADC_SMPR_DEFAULT << ADC_SMPR1_SMP9_Pos);
+	MODIFY_REG(ADCx->SMPR1, smpr_msk, smpr);
+}
+#endif
 
 /*
  * INTERRUPT ROUTINES
