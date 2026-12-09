@@ -14,8 +14,8 @@
 
 #define TIM_GET_IRQ_SOURCES(tim)	(tim->Instance->SR & tim->Instance->DIER)
 
-#ifndef TIM_IQR_PRIO
-#define TIM_IQR_PRIO 	0
+#ifndef TIM_IRQ_PRIO
+#define TIM_IRQ_PRIO 	0
 #endif
 
 /*
@@ -252,8 +252,8 @@ static void TIMx_Init(TIM_t * tim)
 	if (tim == TIM_1)
 	{
 		__HAL_RCC_TIM1_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM1, TIM_IQR_PRIO);
-		IRQ_Enable(IRQ_No_TIM1_CC, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM1, TIM_IRQ_PRIO);
+		IRQ_Enable(IRQ_No_TIM1_CC, TIM_IRQ_PRIO);
 	}
 
 #endif
@@ -261,77 +261,77 @@ static void TIMx_Init(TIM_t * tim)
 	if (tim == TIM_2)
 	{
 		__HAL_RCC_TIM2_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM2, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM2, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM3_ENABLE
 	if (tim == TIM_3)
 	{
 		__HAL_RCC_TIM3_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM3, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM3, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM4_ENABLE
 	if (tim == TIM_4)
 	{
 		__HAL_RCC_TIM4_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM4, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM4, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM5_ENABLE
 	if (tim == TIM_5)
 	{
 		__HAL_RCC_TIM5_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM5, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM5, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM6_ENABLE
 	if (tim == TIM_6)
 	{
 		__HAL_RCC_TIM6_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM6, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM6, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM14_ENABLE
 	if (tim == TIM_14)
 	{
 		__HAL_RCC_TIM14_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM14, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM14, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM15_ENABLE
 	if (tim == TIM_15)
 	{
 		__HAL_RCC_TIM15_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM15, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM15, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM16_ENABLE
 	if (tim == TIM_16)
 	{
 		__HAL_RCC_TIM16_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM16, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM16, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM17_ENABLE
 	if (tim == TIM_17)
 	{
 		__HAL_RCC_TIM17_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM17, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM17, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM21_ENABLE
 	if (tim == TIM_21)
 	{
 		__HAL_RCC_TIM21_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM21, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM21, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM22_ENABLE
 	if (tim == TIM_22)
 	{
 		__HAL_RCC_TIM22_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM22, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM22, TIM_IRQ_PRIO);
 	}
 #endif
 }
