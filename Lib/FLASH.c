@@ -39,6 +39,11 @@
 #endif
 
 
+#ifdef FLASH_DBANK_SUPPORT
+#define FLASH_GET_BANK()			((FLASH->OPTR & FLASH_OPTR_nSWAP_BANK) ? 0 : 1)
+#endif
+
+
 // Treat this like a function: It dereferences an address, so must be calculated (On some series)
 #define FLASH_PAGE_COUNT()			(FLASH_SIZE / FLASH_PAGE_SIZE)
 
@@ -74,10 +79,6 @@ static inline void FLASH_Lock(void);
 void FLASH_WriteHalfPage(uint32_t * __restrict address, const uint32_t * __restrict data);
 #endif
 
-#ifdef FLASH_DBANK_SUPPORT
-static void FLASH_WriteOptions(uint32_t ob);
-static uint32_t FLASH_ReadOptions(void);
-#endif
 
 /*
  * PRIVATE VARIABLES
@@ -112,15 +113,16 @@ void FLASH_Erase(const uint32_t * address)
 #elif defined(STM32G0) || defined(STM32WL)
     uint32_t page_number = ((uint32_t)address - FLASH_BASE) / FLASH_PAGE_SIZE;
 #ifdef FLASH_DBANK_SUPPORT
-    uint32_t bank = FLASH_GetBank();
+    uint32_t bank = FLASH_GET_BANK();
     if (page_number >= FLASH_PAGE_NB)
     {
     	page_number -= FLASH_PAGE_NB;
     	bank = !bank;
     }
     MODIFY_REG(FLASH->CR, FLASH_CR_PNB | FLASH_CR_BKER, (page_number << FLASH_CR_PNB_Pos) | (bank ? FLASH_CR_BKER : 0));
-#endif
+#else
     MODIFY_REG(FLASH->CR, FLASH_CR_PNB, (page_number << FLASH_CR_PNB_Pos));
+#endif
 	_FLASH_SET_CR(FLASH_CR_STRT);
 #endif
 
@@ -199,50 +201,52 @@ void FLASH_Write(const uint32_t * address, const uint32_t * data, uint32_t size)
 }
 
 
+#ifdef FLASH_USE_OPTBYTES
+FLASH_Opt_t FLASH_GetOptions(void)
+{
+	return FLASH->OPTR;
+}
+
+void FLASH_SetOptions(FLASH_Opt_t mask, FLASH_Opt_t value)
+{
+	uint32_t optr = FLASH->OPTR;
+	uint32_t new_optr = (optr & ~mask) | (value & mask);
+	if (optr == new_optr)
+	{
+		return; // No action
+	}
+
+	CRITICAL_SECTION_BEGIN();
+	FLASH_Unlock();
+	FLASH->OPTKEYR = FLASH_OPTKEY1;
+	FLASH->OPTKEYR = FLASH_OPTKEY2;
+
+	FLASH->OPTR = new_optr;
+	_FLASH_SET_CR(_FLASH_CR_OPTSTRT);
+	FLASH_WAIT_FOR_OPERATION();
+
+	// Reloading the option bytes should trigger a system reset
+	_FLASH_SET_CR(_FLASH_CR_OBL_LAUNCH);
+	while(1);
+	CRITICAL_SECTION_END();
+}
+
 #ifdef FLASH_DBANK_SUPPORT
 void FLASH_SwapBank(void)
 {
-	uint32_t obs = FLASH_ReadOptions();
-	obs ^= FLASH_OPTR_nSWAP_BANK;
-	FLASH_WriteOptions(obs);
+	FLASH_SetOptions(FLASH_Opt_nSWAP_BANK, FLASH_GetOptions() ^ FLASH_Opt_nSWAP_BANK);
 }
 
-__attribute__((always_inline))
 uint8_t FLASH_GetBank(void)
 {
-	return (FLASH_ReadOptions() & FLASH_OPTR_nSWAP_BANK) ? 0 : 1;
+	return FLASH_GET_BANK();
 }
 #endif //FLASH_DBANK_SUPPORT
+#endif //FLASH_USE_OPTBYTES
 
 /*
  * PRIVATE FUNCTIONS
  */
-
-#ifdef FLASH_DBANK_SUPPORT
-// TODO: This could be standalone, and include read/write functions, along with an enumeration for the option bytes
-static void FLASH_WriteOptions(uint32_t ob)
-{
-	FLASH_Unlock();
-
-	FLASH->OPTKEYR |= FLASH_OPTKEY1;
-	FLASH->OPTKEYR |= FLASH_OPTKEY2;
-
-	FLASH->OPTR = ob;
-
-	_FLASH_SET_CR(_FLASH_CR_OPTSTRT);
-	FLASH_WAIT_FOR_OPERATION();
-
-	// This should trigger a system reset.
-	_FLASH_SET_CR(_FLASH_CR_OBL_LAUNCH);
-	while(1);
-}
-
-__attribute__((always_inline))
-static uint32_t FLASH_ReadOptions(void)
-{
-	return FLASH->OPTR;
-}
-#endif //FLASH_DBANK_SUPPORT
 
 FLASH_FUNC_ATTR
 static void FLASH_Unlock(void)

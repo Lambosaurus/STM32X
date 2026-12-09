@@ -18,7 +18,7 @@ const uint32_t * address = FLASH_GetPage(lastPage);
 // Erasing happens on pages. Note that the address must be a page start.
 FLASH_Erase(address);
 
-// Writes must align to words.
+// Write sizes and addresses must align to the series flash word. See FLASH_WORD_SIZE.
 uint32_t data[] = { 0x00000001, 0x00000002, 0x00000003, 0x00000004 };
 FLASH_Write(address, data, sizeof(data));
 
@@ -42,6 +42,35 @@ for (int i = 0; i < 4; i++)
 > [!CAUTION]  
 > Flash has write cycles limitations on the order of 10,000 write cycles. Continous flash writes will eventually result in flash failure.
 
+The FLASH_Write and FLASH_Erase can be run as ramfunctions by enabling `FLASH_USE_RAMFUNC`. This can be used to enable ramfunc firmware updaters.
+
+## Option bytes
+
+The user option bits can be read and modified with `FLASH_GetOptions()` and `FLASH_SetOptions()`. This requires `FLASH_USE_OPTBYTES` to be defined.
+
+If the option bytes are modified, they are reloaded, which resets the device.
+
+> [!TIP]
+> Setting the option bytes triggers a system reset. `FLASH_SetOptions` will only write the bits if a change is required, so it can be unconditionally called at system boot.
+
+## Dual bank
+
+Devices with dual flash banks are supported. The flash banks can be swapped, and writes and erases will operate normally on this memory range.
+
+`FLASH_USE_OPTBYTES` is required to support bank swapping.
+
+`FLASH_SwapBank()` and `FLASH_GetBank()` can be used to get and set the active bank.
+
+> [!TIP]
+> The flash page helpers continue to address flash from `FLASH_BASE`, putting the active flash bank first.
+
 # Board
 
-The module is dependant on no definitions within `board.h`
+The module is dependant on definitions within `Board.h`
+The following template can be used. Commented out definitions are optional.
+
+```C
+// FLASH configuration
+//#define FLASH_USE_OPTBYTES
+//#define FLASH_USE_RAMFUNC
+```
