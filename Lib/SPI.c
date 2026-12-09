@@ -27,22 +27,19 @@ static uint32_t SPI_SelectPrescalar(SPI_t * spi, uint32_t target);
  */
 
 #ifdef SPI1_PINS
-static SPI_t gSPI_1 = {
+SPI_t gSPI_1 = {
 	.Instance = SPI1
 };
-SPI_t * const SPI_1 = &gSPI_1;
 #endif
 #ifdef SPI2_PINS
-static SPI_t gSPI_2 = {
+SPI_t gSPI_2 = {
 	.Instance = SPI2
 };
-SPI_t * const SPI_2 = &gSPI_2;
 #endif
 #ifdef SPI3_PINS
-static SPI_t gSPI_3 = {
+SPI_t gSPI_3 = {
 	.Instance = SPI3
 };
-SPI_t * const SPI_3 = &gSPI_3;
 #endif
 
 
@@ -91,7 +88,7 @@ void SPI_Write(SPI_t * spi, const uint8_t * data, uint32_t count)
 	{
 		while (!__HAL_SPI_GET_FLAG(spi, SPI_FLAG_TXE));
 		_SPI_TX(spi, data[i]);
-		while (!__HAL_SPI_GET_FLAG(spi, SPI_FLAG_RXNE));
+		while (!__HAL_SPI_GET_FLAG(spi, SPI_FLAG_RXNE) && __HAL_SPI_GET_FLAG(spi, SPI_FLAG_BSY));
 		(void)_SPI_RX(spi);
 	}
 	while (__HAL_SPI_GET_FLAG(spi, SPI_FLAG_BSY));
@@ -105,7 +102,7 @@ void SPI_Read(SPI_t * spi, uint8_t * data, uint32_t count)
 	{
 		while (!__HAL_SPI_GET_FLAG(spi, SPI_FLAG_TXE));
 		_SPI_TX(spi, 0xFF);
-		while (!__HAL_SPI_GET_FLAG(spi, SPI_FLAG_RXNE));
+		while (!__HAL_SPI_GET_FLAG(spi, SPI_FLAG_RXNE) && __HAL_SPI_GET_FLAG(spi, SPI_FLAG_BSY));
 		data[i] = _SPI_RX(spi);
 	}
 	while (__HAL_SPI_GET_FLAG(spi, SPI_FLAG_BSY));
@@ -118,7 +115,7 @@ void SPI_Transfer(SPI_t * spi, const uint8_t * txdata, uint8_t * rxdata, uint32_
 	{
 		while (!__HAL_SPI_GET_FLAG(spi, SPI_FLAG_TXE));
 		_SPI_TX(spi, txdata[i]);
-		while (!__HAL_SPI_GET_FLAG(spi, SPI_FLAG_RXNE));
+		while (!__HAL_SPI_GET_FLAG(spi, SPI_FLAG_RXNE) && __HAL_SPI_GET_FLAG(spi, SPI_FLAG_BSY));
 		rxdata[i] = _SPI_RX(spi);
 	}
 	while (__HAL_SPI_GET_FLAG(spi, SPI_FLAG_BSY));

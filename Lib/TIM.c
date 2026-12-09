@@ -14,8 +14,8 @@
 
 #define TIM_GET_IRQ_SOURCES(tim)	(tim->Instance->SR & tim->Instance->DIER)
 
-#ifndef TIM_IQR_PRIO
-#define TIM_IQR_PRIO 	0
+#ifndef TIM_IRQ_PRIO
+#define TIM_IRQ_PRIO 	0
 #endif
 
 /*
@@ -37,70 +37,64 @@ static void TIM_EnableOCx(TIM_t * tim, uint32_t oc, uint32_t mode);
  */
 
 #ifdef TIM1_ENABLE
-static TIM_t gTIM_1 = {
+TIM_t gTIM_1 = {
 	.Instance = TIM1
 };
-TIM_t * const TIM_1 = &gTIM_1;
 #endif
 #ifdef TIM2_ENABLE
-static TIM_t gTIM_2 = {
+TIM_t gTIM_2 = {
 	.Instance = TIM2
 };
-TIM_t * const TIM_2 = &gTIM_2;
 #endif
 #ifdef TIM3_ENABLE
-static TIM_t gTIM_3 = {
+TIM_t gTIM_3 = {
 	.Instance = TIM3
 };
-TIM_t * const TIM_3 = &gTIM_3;
+#endif
+#ifdef TIM4_ENABLE
+TIM_t gTIM_4 = {
+	.Instance = TIM4
+};
 #endif
 #ifdef TIM5_ENABLE
-static TIM_t gTIM_5 = {
+TIM_t gTIM_5 = {
 	.Instance = TIM5
 };
-TIM_t * const TIM_5 = &gTIM_5;
 #endif
 #ifdef TIM6_ENABLE
-static TIM_t gTIM_6 = {
+TIM_t gTIM_6 = {
 	.Instance = TIM6
 };
-TIM_t * const TIM_6 = &gTIM_6;
 #endif
 #ifdef TIM14_ENABLE
-static TIM_t gTIM_14 = {
+TIM_t gTIM_14 = {
 	.Instance = TIM14
 };
-TIM_t * const TIM_14 = &gTIM_14;
 #endif
 #ifdef TIM15_ENABLE
-static TIM_t gTIM_15 = {
+TIM_t gTIM_15 = {
 	.Instance = TIM15
 };
-TIM_t * const TIM_15 = &gTIM_15;
 #endif
 #ifdef TIM16_ENABLE
-static TIM_t gTIM_16 = {
+TIM_t gTIM_16 = {
 	.Instance = TIM16
 };
-TIM_t * const TIM_16 = &gTIM_16;
 #endif
 #ifdef TIM17_ENABLE
-static TIM_t gTIM_17 = {
+TIM_t gTIM_17 = {
 	.Instance = TIM17
 };
-TIM_t * const TIM_17 = &gTIM_17;
 #endif
 #ifdef TIM21_ENABLE
-static TIM_t gTIM_21 = {
+TIM_t gTIM_21 = {
 	.Instance = TIM21
 };
-TIM_t * const TIM_21 = &gTIM_21;
 #endif
 #ifdef TIM22_ENABLE
-static TIM_t gTIM_22 = {
+TIM_t gTIM_22 = {
 	.Instance = TIM22
 };
-TIM_t * const TIM_22 = &gTIM_22;
 #endif
 
 
@@ -146,12 +140,20 @@ void TIM_OnReload(TIM_t * tim, VoidFunction_t callback)
 
 void TIM_OnPulse(TIM_t * tim, TIM_Channel_t ch, VoidFunction_t callback)
 {
+	tim->PulseCallback[ch] = callback;
+	__HAL_TIM_CLEAR_IT(tim, TIM_IT_CC1 << ch);
 	// WARN: This will fail horribly if ch is greater than 4.
 	TIM_EnableOCx(tim, ch, TIM_OCMODE_ACTIVE);
 	// Note that the channels IT's are 1 << 1 through 1 << 4
 	__HAL_TIM_ENABLE_IT(tim, TIM_IT_CC1 << ch);
-	tim->PulseCallback[ch] = callback;
 }
+
+void TIM_StopPulse(TIM_t * tim, TIM_Channel_t ch)
+{
+	__HAL_TIM_DISABLE_IT(tim, TIM_IT_CC1 << ch);
+	TIM_DISABLE_CCx(tim, ch);
+}
+
 #endif //TIM_USE_IRQS
 
 void TIM_EnablePwm(TIM_t * tim, TIM_Channel_t ch, GPIO_Pin_t pins, uint32_t af)
@@ -250,8 +252,8 @@ static void TIMx_Init(TIM_t * tim)
 	if (tim == TIM_1)
 	{
 		__HAL_RCC_TIM1_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM1, TIM_IQR_PRIO);
-		IRQ_Enable(IRQ_No_TIM1_CC, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM1, TIM_IRQ_PRIO);
+		IRQ_Enable(IRQ_No_TIM1_CC, TIM_IRQ_PRIO);
 	}
 
 #endif
@@ -259,70 +261,77 @@ static void TIMx_Init(TIM_t * tim)
 	if (tim == TIM_2)
 	{
 		__HAL_RCC_TIM2_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM2, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM2, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM3_ENABLE
 	if (tim == TIM_3)
 	{
 		__HAL_RCC_TIM3_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM3, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM3, TIM_IRQ_PRIO);
+	}
+#endif
+#ifdef TIM4_ENABLE
+	if (tim == TIM_4)
+	{
+		__HAL_RCC_TIM4_CLK_ENABLE();
+		IRQ_Enable(IRQ_No_TIM4, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM5_ENABLE
 	if (tim == TIM_5)
 	{
 		__HAL_RCC_TIM5_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM5, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM5, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM6_ENABLE
 	if (tim == TIM_6)
 	{
 		__HAL_RCC_TIM6_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM6, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM6, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM14_ENABLE
 	if (tim == TIM_14)
 	{
 		__HAL_RCC_TIM14_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM14, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM14, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM15_ENABLE
 	if (tim == TIM_15)
 	{
 		__HAL_RCC_TIM15_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM15, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM15, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM16_ENABLE
 	if (tim == TIM_16)
 	{
 		__HAL_RCC_TIM16_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM16, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM16, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM17_ENABLE
 	if (tim == TIM_17)
 	{
 		__HAL_RCC_TIM17_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM17, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM17, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM21_ENABLE
 	if (tim == TIM_21)
 	{
 		__HAL_RCC_TIM21_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM21, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM21, TIM_IRQ_PRIO);
 	}
 #endif
 #ifdef TIM22_ENABLE
 	if (tim == TIM_22)
 	{
 		__HAL_RCC_TIM22_CLK_ENABLE();
-		IRQ_Enable(IRQ_No_TIM22, TIM_IQR_PRIO);
+		IRQ_Enable(IRQ_No_TIM22, TIM_IRQ_PRIO);
 	}
 #endif
 }
@@ -346,6 +355,12 @@ static void TIMx_Deinit(TIM_t * tim)
 	if (tim == TIM_3)
 	{
 		__HAL_RCC_TIM3_CLK_DISABLE();
+	}
+#endif
+#ifdef TIM4_ENABLE
+	if (tim == TIM_4)
+	{
+		__HAL_RCC_TIM4_CLK_DISABLE();
 	}
 #endif
 #ifdef TIM5_ENABLE
